@@ -1,0 +1,147 @@
+﻿@{
+    var currentController = ViewContext.RouteData.Values["Controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["Action"]?.ToString();
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewData["Title"] - StudyBrew</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @@keyframes fadeInUp {
+            0%
+
+        {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        100% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.8s ease-out both;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-r from-blue-100 to-purple-100 min-h-screen overflow-x-hidden">
+
+    <header>
+        <nav class="bg-purple-300/70 text-gray-900 px-6 py-4 rounded-b-xl shadow mb-8 backdrop-blur-md">
+            <div class="max-w-7xl mx-auto flex justify-between items-center">
+                <a href="/Home/Index" class="text-2xl font-bold">📚 StudyBrew</a>
+                <div class="flex gap-6 text-lg font-semibold items-center">
+                    <a href="/Home/Index" class="@(currentController == "Home" && currentAction == "Index" ? "text-purple-800 underline" : "hover:text-purple-800")">Home</a>
+                    <a href="/StudyRoom/Create" class="@(currentController == "StudyRoom" && currentAction == "Create" ? "text-purple-800 underline" : "hover:text-purple-800")">Create</a>
+                    <a href="/StudyRoom/Join" class="@(currentController == "StudyRoom" && currentAction == "Join" ? "text-purple-800 underline" : "hover:text-purple-800")">Join</a>
+                    <a href="/Home/ProgressReport" class="@(currentController == "Home" && currentAction == "ProgressReport" ? "text-purple-800 underline" : "hover:text-purple-800")">Progress</a>
+                    <a href="/Home/Leaderboard" class="@(currentController == "Home" && currentAction == "Leaderboard" ? "text-purple-800 underline" : "hover:text-purple-800")">Leaderboard</a>
+                    <a href="/StudyGoal/Index" class="@(currentController == "StudyGoal" ? "text-purple-800 underline" : "hover:text-purple-800")">Study Goals</a>
+
+                    <!-- Music Button -->
+                    <button id="music-toggle-btn"
+                            class="px-3 py-2 rounded-2xl  bg-gradient-to-r from-white-500 to-blue-500
+                               text-black font-semibold shadow-lg hover:scale-105 transform transition-all
+                               duration-300 hover:shadow-black-400/50 relative z-50">
+                        Background 🎵
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-6">
+        <main role="main" class="fade-in-up pb-12">
+            @RenderBody()
+        </main>
+    </div>
+
+    <!-- Music Dropdown: Moved outside navbar -->
+    <div id="music-dropdown"
+         class="absolute hidden bg-white/90 backdrop-blur-md rounded-xl shadow-lg border border-gray-200
+            z-50 pointer-events-auto max-h-60 overflow-auto w-56">
+        <button class="track-btn block w-full text-left px-4 py-2 hover:bg-purple-100" data-src="/sounds/Studyfocus.mp3">🎶 Lofi Focus</button>
+        <button class="track-btn block w-full text-left px-4 py-2 hover:bg-purple-100" data-src="/sounds/CafeVibe.mp3">☕ Cafe Vibes</button>
+        <button class="track-btn block w-full text-left px-4 py-2 hover:bg-purple-100" data-src="/sounds/Relaxflute.mp3">🎼 Relax Flute</button>
+        <button class="track-btn block w-full text-left px-4 py-2 hover:bg-purple-100" data-src="/sounds/Meditation.mp3">🕉️ Meditation</button>
+    </div>
+
+    <audio id="bgMusic" loop></audio>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const bgMusic = document.getElementById("bgMusic");
+            const toggleBtn = document.getElementById("music-toggle-btn");
+            const dropdown = document.getElementById("music-dropdown");
+            const trackButtons = document.querySelectorAll(".track-btn");
+            let currentTrack = "";
+
+            const savedTrack = localStorage.getItem("currentTrack");
+            const isPlaying = localStorage.getItem("isPlaying") === "true";
+            if (savedTrack) {
+                bgMusic.src = savedTrack;
+                currentTrack = savedTrack;
+                if (isPlaying) {
+                    bgMusic.play().catch(err => console.log("Autoplay blocked:", err));
+                    toggleBtn.innerText = "Stop 🔇";
+                }
+            }
+
+            // Position dropdown under button
+            function positionDropdown() {
+                const rect = toggleBtn.getBoundingClientRect();
+                dropdown.style.top = rect.bottom + window.scrollY + "px";
+                dropdown.style.left = rect.left + window.scrollX + "px";
+            }
+
+            toggleBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (toggleBtn.innerText.includes("Stop")) {
+                    bgMusic.pause();
+                    bgMusic.src = "";
+                    currentTrack = "";
+                    toggleBtn.innerText = "Background 🎵";
+                    localStorage.removeItem("currentTrack");
+                    localStorage.setItem("isPlaying", "false");
+                    dropdown.classList.add("hidden");
+                } else {
+                    positionDropdown();
+                    dropdown.classList.toggle("hidden");
+                }
+            });
+
+            trackButtons.forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const src = btn.getAttribute("data-src");
+                    if (src !== currentTrack) {
+                        bgMusic.src = src;
+                        currentTrack = src;
+                    }
+                    bgMusic.play().catch(err => console.log("Play blocked:", err));
+                    toggleBtn.innerText = "Stop 🔇";
+                    localStorage.setItem("currentTrack", src);
+                    localStorage.setItem("isPlaying", "true");
+                    dropdown.classList.add("hidden");
+                });
+            });
+
+            document.addEventListener("click", () => {
+                dropdown.classList.add("hidden");
+            });
+
+            window.addEventListener("resize", () => {
+                if (!dropdown.classList.contains("hidden")) positionDropdown();
+            });
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

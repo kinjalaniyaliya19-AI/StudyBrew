@@ -1,0 +1,82 @@
+﻿@model StudyBrew.Models.User
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Register - StudyBrew</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: #e0f7fa;
+            
+            overflow: hidden;
+        }
+
+        .bg-image {
+            position: absolute;
+            right: -80px; /* More right */
+            top: 50%;
+            transform: translateY(-50%);
+            height: 70%; /* Bit smaller */
+            opacity: 1;
+        }
+
+        .fade-in-left {
+            animation: fadeInLeft 1s ease-out forwards;
+            opacity: 0;
+        }
+
+        @@keyframes fadeInLeft {
+            0%
+
+        {
+            transform: translateX(-50px);
+            opacity: 0;
+        }
+
+        100% {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        }
+    </style>
+</head>
+<body class="relative flex items-center justify-start min-h-screen">
+
+    <!-- Register Container with fade-in animation -->
+    <div class="bg-white bg-opacity-60 backdrop-blur shadow-2xl rounded-2xl p-10 w-full max-w-md ml-40 z-10 relative fade-in-left">
+
+        <h2 class="text-3xl font-bold text-blue-700 mb-2">Join StudyBrew 🚀</h2>
+        <p class="text-gray-600 mb-6">Create your free account and boost your productivity!</p>
+
+        <form method="post" asp-action="Register" asp-controller="Auth">
+            <input asp-for="Username" placeholder="Username"
+                   class="w-full px-4 py-2 mb-4 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+
+            <input asp-for="Email" type="email" placeholder="Email"
+                   class="w-full px-4 py-2 mb-4 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+
+            <input asp-for="Password" type="password" placeholder="Password"
+                   class="w-full px-4 py-2 mb-4 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+
+            <button type="submit"
+                    class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">
+                Register
+            </button>
+        </form>
+
+        <p class="text-center mt-4 text-sm">
+            Already have an account?
+            <a class="text-purple-600 font-semibold" asp-action="Login">Login</a>
+        </p>
+    </div>
+
+    <!-- Signup image on right, smaller & more to the right -->
+    <img src="~/images/Signup.svg" alt="Signup Illustration" class="bg-image" />
+
+</body>
+</html>

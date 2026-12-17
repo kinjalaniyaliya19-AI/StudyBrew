@@ -1,0 +1,127 @@
+﻿@model List<StudyBrew.Models.StudyGoal>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>📌 My Study Goals</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-tr from-pink-50 to-purple-50 p-8 min-h-screen">
+
+    <div class="max-w-3xl mx-auto bg-white p-8 rounded-xl shadow-lg">
+        <h2 class="text-2xl font-bold text-purple-700 mb-4">📌 My Study Goals</h2>
+
+       
+        <a href="/AISummarize/SummarizeNotes"
+           class="inline-block bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 mb-4 mr-4">
+            🤖 AI Summary
+        </a>
+
+
+        <a href="/StudyGoal/Create"
+           class="inline-block bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 mb-6">
+            ➕ Add New Goal
+        </a>
+
+        @if (Model.Any())
+        {
+            <ul class="space-y-4">
+                @foreach (var goal in Model)
+                {
+                    <li class="border border-purple-200 rounded-lg p-4 flex justify-between items-center">
+                        <div>
+                            <h3 class="text-lg font-semibold text-purple-800">@goal.GoalTitle</h3>
+                            <p class="text-gray-600 text-sm">@goal.Description</p>
+                            <p class="text-gray-500 text-xs">Due: @goal.DueDate.ToString("dd MMM yyyy")</p>
+                        </div>
+                        <div>
+                            @if (!goal.IsCompleted)
+                            {
+                                <a href="/StudyGoal/MarkComplete/@goal.Id"
+                                   class="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600">
+                                    ✅ Mark Complete
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="text-green-700 font-semibold">✔️ Completed</span>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="text-gray-500">You have no goals yet.</p>
+        }
+
+        <!-- ✅ Embedded Gemini AI Chat -->
+        <div class="mt-10 p-6 bg-white rounded-xl shadow-lg">
+            <h2 class="text-xl font-bold text-purple-700 mb-4">🤖 AI Study Chat</h2>
+
+            <div id="chatBox" class="border border-purple-200 rounded p-4 h-64 overflow-y-auto mb-4 bg-gray-50"></div>
+
+            @Html.AntiForgeryToken()
+
+            <div class="flex">
+                <input id="userInput" type="text" placeholder="Type your question..."
+                       class="flex-grow border border-purple-300 rounded-l px-4 py-2 focus:outline-none" />
+                <button id="sendBtn"
+                        class="bg-purple-600 text-white px-4 py-2 rounded-r hover:bg-purple-700">
+                    Send 🚀
+                </button>
+            </div>
+        </div>
+
+        <script>
+            const sendBtn = document.getElementById("sendBtn");
+            const userInput = document.getElementById("userInput");
+            const chatBox = document.getElementById("chatBox");
+
+            sendBtn.addEventListener("click", async () => {
+                const message = userInput.value.trim();
+                if (!message) return;
+
+                chatBox.innerHTML += `<div class="mb-2 text-right"><strong>You:</strong> ${message}</div>`;
+                userInput.value = '';
+
+                try {
+                    const response = await fetch('/AIChat/Ask', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                        },
+                        body: JSON.stringify({ message: message })
+                    });
+
+                    let text;
+                    if (!response.ok) {
+                        text = await response.text();
+                        throw new Error(text);
+                    }
+
+                    const data = await response.json();
+
+                    if (data.answer) {
+                        chatBox.innerHTML += `<div class="mb-2 text-left"><strong>AI:</strong> ${data.answer}</div>`;
+                    } else {
+                        chatBox.innerHTML += `<div class="mb-2 text-left text-red-500"><strong>AI Error:</strong> No answer</div>`;
+                    }
+
+                    chatBox.scrollTop = chatBox.scrollHeight;
+
+                } catch (error) {
+                    chatBox.innerHTML += `<div class="mb-2 text-left text-red-500"><strong>AI Error:</strong> ${error.message}</div>`;
+                }
+            });
+        </script>
+
+        <div class="mt-6 text-center">
+            <a href="/Home/Index" class="text-purple-700 hover:underline">← Back to Dashboard</a>
+        </div>
+    </div>
+</body>
+</html>

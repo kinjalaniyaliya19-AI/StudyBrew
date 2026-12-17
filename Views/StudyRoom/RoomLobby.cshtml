@@ -1,0 +1,397 @@
+﻿@model StudyBrew.Models.StudyRoom
+@{
+    var members = ViewBag.Members as List<StudyBrew.Models.User>;
+    var sessions = ViewBag.Sessions as List<StudyBrew.Models.FocusSession>;
+    var currentUser = ViewBag.CurrentUser as string;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>@Model.RoomName - Lobby</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <!-- ✅ Confetti library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-100 to-purple-100 min-h-screen p-6">
+
+
+    <div class="max-w-4xl mx-auto bg-white p-8 rounded-xl shadow-xl min-h-[400px]">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-purple-700">
+                🧑‍🤝‍🧑 Welcome to: <span class="text-purple-900">@Model.RoomName</span>
+            </h2>
+            <span class="text-purple-600 text-sm">Live Members: @members?.Count()</span>
+        </div>
+
+        <div class="bg-purple-100 rounded-lg p-4 mb-4">
+            <p class="text-gray-700">
+                Host: <span class="font-semibold">@Model.HostUserId</span> |
+                Room Created: @Model.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")
+            </p>
+        </div>
+
+        <!-- Members -->
+        <div>
+            <h3 class="text-xl font-semibold text-gray-800 mb-2">👥 Room Members</h3>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                @if (members != null && members.Any())
+                {
+                    foreach (var user in members)
+                    {
+                        <div class="bg-purple-200 rounded-md p-3 text-purple-900 shadow-sm">
+                            <span class="font-medium block">📚 @user.Username</span>
+                            <p class="text-sm text-gray-700">Focus Streak: @user.FocusStreak</p>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="col-span-full text-gray-500">No members in this room yet.</p>
+                }
+            </div>
+        </div>
+
+        <!-- Focus Sessions -->
+        <div class="mt-10 text-center">
+            <h3 class="text-xl font-semibold text-gray-800 mb-3">🕓 Recent Focus Sessions</h3>
+            <table class="w-full text-left border rounded-md overflow-hidden text-sm">
+                <thead class="bg-purple-200 text-purple-900">
+                    <tr>
+                        <th class="p-2">User</th>
+                        <th class="p-2">Date</th>
+                        <th class="p-2">Duration</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (sessions != null && sessions.Any())
+                    {
+                        foreach (var session in sessions)
+                        {
+                            var user = members.FirstOrDefault(u => u.Id == session.UserId);
+                            var durationMins = session.DurationSeconds / 60;
+                            var durationSecs = session.DurationSeconds % 60;
+                            string durationDisplay = durationMins > 0
+                            ? $"{durationMins} min {(durationSecs > 0 ? $"{durationSecs} s" : "")}"
+                            : $"{durationSecs} s";
+
+                            <tr class="border-t">
+                                <td class="p-2">@user?.Username</td>
+                                <td class="p-2">@session.StartTime.ToString("dd MMM yyyy, hh:mm tt")</td>
+                                <td class="p-2">@durationDisplay</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="3" class="p-3 text-center text-gray-500">No sessions recorded yet.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Buttons -->
+        <div class="mt-8 flex justify-center flex-wrap gap-4">
+            <!-- Start Session -->
+            <button id="startSessionBtn"
+                    class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-3 rounded-full shadow-lg transform transition-all duration-300 hover:-translate-y-1 hover:scale-105">
+                ⏱️ Start Session
+            </button>
+
+            <!-- Set Pomodoro -->
+            <button id="setPomoBtn"
+                    class="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold px-6 py-3 rounded-full shadow-lg transform transition-all duration-300 hover:-translate-y-1 hover:scale-105">
+                🔧 Set Pomodoro
+            </button>
+
+            <!-- Start Pomodoro -->
+            <button id="startPomoBtn"
+                    class="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold px-6 py-3 rounded-full shadow-lg transform transition-all duration-300 hover:-translate-y-1 hover:scale-105">
+                🍅 Start Pomodoro
+            </button>
+
+            <!-- Room Chat -->
+            <button id="toggleChatBtn"
+                    class="flex items-center gap-2 bg-purple-500 hover:bg-purple-600 text-white font-semibold px-6 py-3 rounded-full shadow-lg transform transition-all duration-300 hover:-translate-y-1 hover:scale-105">
+                💬 Room Chat
+            </button>
+        </div>
+
+        <!-- Timer & Pomodoro Controls -->
+        <div id="timerArea" class="mt-6 hidden min-h-[200px]">
+            <p id="sessionTimer" class="text-lg font-semibold text-purple-800 mb-4 hidden text-center">
+                🚀 Session Active! <span id="sessionTime">00:00</span>
+            </p>
+
+            <p id="pomoTimer" class="text-lg font-semibold text-orange-700 mb-4 hidden text-center">
+                🍅 Pomodoro Time: <span id="pomoTime">00:00</span>
+            </p>
+
+            <div id="sessionControls" class="flex justify-center gap-4 hidden">
+                <button id="endSessionBtn"
+                        class="flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white font-semibold px-6 py-3 rounded-full shadow-lg transform transition-all duration-300 hover:-translate-y-1 hover:scale-105">
+                    🔚 End Session
+                </button>
+            </div>
+
+            <div id="pomoControls" class="flex justify-center flex-wrap gap-4 hidden">
+                <button id="pausePomoBtn"
+                        class="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold px-6 py-3 rounded-full shadow-lg transform transition-all duration-300 hover:-translate-y-1 hover:scale-105">
+                    ⏸️ Pause Pomodoro
+                </button>
+
+                <button id="resumePomoBtn"
+                        class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-3 rounded-full shadow-lg transform transition-all duration-300 hover:-translate-y-1 hover:scale-105">
+                    ▶️ Resume Pomodoro
+                </button>
+
+                <button id="endPomoBtn"
+                        class="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white font-semibold px-6 py-3 rounded-full shadow-lg transform transition-all duration-300 hover:-translate-y-1 hover:scale-105">
+                    🛑 End Pomodoro
+                </button>
+
+                <button id="breakBtn"
+                        class="flex items-center gap-2 bg-indigo-500 hover:bg-indigo-600 text-white font-semibold px-6 py-3 rounded-full shadow-lg transform transition-all duration-300 hover:-translate-y-1 hover:scale-105">
+                    ☕ Take Break
+                </button>
+            </div>
+        </div>
+
+        <!-- Chat -->
+        <div id="chatArea" class="hidden mt-6">
+            <h3 class="text-xl font-semibold text-gray-800 mb-2">💬 Room Chat</h3>
+            <div id="chatBox" class="bg-gray-100 h-48 overflow-y-scroll p-3 rounded-md shadow-inner border border-purple-200"></div>
+            <div class="flex mt-4 gap-2">
+                <input type="text" id="chatMessage" placeholder="Type a message..."
+                       class="flex-grow px-3 py-2 rounded border border-purple-300 focus:outline-none focus:ring-2 focus:ring-purple-400">
+                <button id="sendBtn" class="bg-purple-600 text-white px-4 rounded hover:bg-purple-700">Send</button>
+            </div>
+        </div>
+
+        <div class="mt-10 text-center">
+            <a href="/Home/Index" class="text-purple-600 hover:underline">← Back to Dashboard</a>
+        </div>
+    </div>
+
+    <script>
+        const roomId = @Model.Id;
+        const username = @Html.Raw(Json.Serialize(currentUser ?? "Anonymous"));
+        const userId = @Html.Raw(Json.Serialize(ViewBag.CurrentUserId));
+
+        // ✅ Fireworks function
+        function launchFireworks() {
+            var duration = 3 * 1000; // 3 seconds
+            var end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 4,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 }
+                });
+
+                confetti({
+                    particleCount: 4,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 }
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            })();
+        }
+
+        // ✅ Load saved messages:
+        fetch(`/StudyRoom/GetMessages?roomId=${roomId}`)
+            .then(response => response.json())
+            .then(messages => {
+                const chatBox = document.getElementById("chatBox");
+                messages.forEach(msg => {
+                    const msgDiv = document.createElement("div");
+                    msgDiv.innerHTML = `<strong>${msg.userName}:</strong> ${msg.message}`;
+                    chatBox.appendChild(msgDiv);
+                });
+                chatBox.scrollTop = chatBox.scrollHeight;
+            });
+
+        // ✅ SignalR + existing JS
+        let pomoSeconds = 1500;
+        let pomoInterval;
+        let sessionActive = false;
+        let sessionSeconds = 0;
+        let sessionInterval;
+        let sessionId;
+
+        const startSessionBtn = document.getElementById("startSessionBtn");
+        const endSessionBtn = document.getElementById("endSessionBtn");
+        const sessionControls = document.getElementById("sessionControls");
+        const sessionTimer = document.getElementById("sessionTimer");
+
+        const setPomoBtn = document.getElementById("setPomoBtn");
+        const startPomoBtn = document.getElementById("startPomoBtn");
+        const pausePomoBtn = document.getElementById("pausePomoBtn");
+        const resumePomoBtn = document.getElementById("resumePomoBtn");
+        const endPomoBtn = document.getElementById("endPomoBtn");
+        const breakBtn = document.getElementById("breakBtn");
+        const pomoControls = document.getElementById("pomoControls");
+        const pomoTimer = document.getElementById("pomoTimer");
+
+        const toggleChatBtn = document.getElementById("toggleChatBtn");
+        const chatArea = document.getElementById("chatArea");
+
+        const pomoTimeSpan = document.getElementById("pomoTime");
+        const timerArea = document.getElementById("timerArea");
+
+        startSessionBtn.onclick = () => {
+            sessionActive = true;
+            startSessionBtn.classList.add("hidden");
+            sessionControls.classList.remove("hidden");
+            sessionTimer.classList.remove("hidden");
+            timerArea.classList.remove("hidden");
+
+            sessionSeconds = 0;
+            sessionInterval = setInterval(() => {
+                sessionSeconds++;
+                let mins = String(Math.floor(sessionSeconds / 60)).padStart(2, "0");
+                let secs = String(sessionSeconds % 60).padStart(2, "0");
+                sessionTimer.innerHTML = `🚀 Session Active! ${mins}:${secs}`;
+            }, 1000);
+
+            fetch('/StudyRoom/StartFocus', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    RoomId: @Model.Id
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Session started:', data);
+                    sessionId = data.sessionId;
+                });
+        };
+
+        endSessionBtn.onclick = () => {
+            clearInterval(sessionInterval);
+
+            fetch('/StudyRoom/EndFocus', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    SessionId: sessionId
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    let mins = String(data.durationMinutes).padStart(2, "0");
+                    let secs = String(data.durationSeconds).padStart(2, "0");
+
+                    // 🎆 Fireworks here
+                    launchFireworks();
+
+                    alert(`✅ Session Ended! Total Time: ${mins}:${secs}`);
+                    location.reload();
+                });
+        };
+
+        setPomoBtn.onclick = () => {
+            let mins = prompt("⏳ Enter Pomodoro minutes:", "25");
+            if (mins && !isNaN(mins)) {
+                pomoSeconds = parseInt(mins) * 60;
+                alert(`✅ Your Pomodoro time is ${mins} min. Please click Start Pomodoro.`);
+            }
+        };
+
+        startPomoBtn.onclick = () => {
+            startPomoBtn.classList.add("hidden");
+            pomoControls.classList.remove("hidden");
+            pomoTimer.classList.remove("hidden");
+            timerArea.classList.remove("hidden");
+            updatePomoTime();
+            pomoInterval = setInterval(countDownPomodoro, 1000);
+        };
+
+        pausePomoBtn.onclick = () => clearInterval(pomoInterval);
+        resumePomoBtn.onclick = () => pomoInterval = setInterval(countDownPomodoro, 1000);
+        endPomoBtn.onclick = () => {
+            clearInterval(pomoInterval);
+            alert("🍅 Pomodoro Ended!");
+            location.reload();
+        };
+        breakBtn.onclick = () => alert("☕ Take a break!");
+
+        toggleChatBtn.onclick = () => {
+            if (chatArea.classList.contains("hidden")) {
+                chatArea.classList.remove("hidden");
+                toggleChatBtn.innerText = "❌ Close Chat";
+            } else {
+                chatArea.classList.add("hidden");
+                toggleChatBtn.innerText = "💬 Room Chat";
+            }
+        };
+
+        function updatePomoTime() {
+            let mins = String(Math.floor(pomoSeconds / 60)).padStart(2, "0");
+            let secs = String(pomoSeconds % 60).padStart(2, "0");
+            pomoTimeSpan.innerText = `${mins}:${secs}`;
+        }
+
+        function countDownPomodoro() {
+            pomoSeconds--;
+            updatePomoTime();
+            if (pomoSeconds <= 0) {
+                clearInterval(pomoInterval);
+                alert("🍅 Pomodoro Finished!");
+            }
+        }
+
+        lucide.createIcons();
+
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl(`/roomHub?roomId=${roomId}&username=${encodeURIComponent(username)}`)
+            .build();
+
+        connection.start().then(() => {
+            console.log("✅ SignalR connected");
+        }).catch(err => console.error(err.toString()));
+
+        connection.on("ReceiveMessage", (msg) => {
+            const chatBox = document.getElementById("chatBox");
+            const msgDiv = document.createElement("div");
+            msgDiv.innerHTML = `<strong>${msg.userName}</strong> : ${msg.message}`;
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        });
+
+        const messageInput = document.getElementById("chatMessage");
+        document.getElementById("sendBtn").addEventListener("click", sendMessage);
+        messageInput.addEventListener("keyup", (e) => {
+            if (e.key === "Enter") sendMessage();
+        });
+
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (message.length === 0) return;
+
+            connection.invoke("SendMessage", roomId.toString(), userId.toString(), username, message)
+                .then(() => {
+                    messageInput.value = "";
+                })
+                .catch(err => console.error(err.toString()));
+        }
+    </script>
+</body>
+</html>

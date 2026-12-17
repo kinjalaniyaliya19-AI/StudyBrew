@@ -1,0 +1,82 @@
+﻿@model StudyBrew.Models.StudyRoom
+
+@{
+    ViewData["Title"] = "Create Room";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Create Room - StudyBrew</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Fade in animation for container */
+        @@keyframes fadeInUp {
+            0%
+
+        {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        100% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 1s ease-out forwards;
+        }
+    </style>
+</head>
+
+<body class="relative bg-gradient-to-br from-blue-100 to-purple-100 min-h-screen overflow-hidden p-6">
+
+    <!-- ✅ Background SVG positioned bottom center -->
+    <div class="absolute bottom-[-200px] left-[-50px] w-[400px] opacity-70 pointer-events-none">
+        <img src="~/images/Create.svg" alt="Create Room" class="w-full h-auto object-contain" />
+    </div>
+
+    <div class="absolute bottom-[-200px] right-[-50px] w-[400px] opacity-70 pointer-events-none">
+        <img src="~/images/Create2.svg" alt="Create Room" class="w-full h-auto object-contain" />
+    </div>
+    <!-- ✅ Main container with fade-in -->
+    <div class="max-w-md mx-auto bg-white/70 backdrop-blur-lg p-8 rounded-xl shadow-xl fade-in-up relative z-10">
+        <h2 class="text-2xl font-bold text-purple-700 mb-6 text-center">Create a New Study Room 📚</h2>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="mb-4 p-4 bg-green-100 text-green-700 rounded">
+                @TempData["Success"]
+            </div>
+        }
+
+        <form asp-action="Create" method="post" class="space-y-4">
+            <div>
+                <label asp-for="RoomName" class="block text-sm font-medium text-gray-700">Room Name</label>
+                <input asp-for="RoomName"
+                       class="mt-1 block w-full border border-gray-300 rounded-md p-2" />
+                <span asp-validation-for="RoomName" class="text-red-600 text-sm"></span>
+            </div>
+
+            <button type="submit"
+                    class="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition">
+                ✅ Create Room
+            </button>
+        </form>
+
+        <div class="mt-4 text-center">
+            <a href="/Home/Index" class="text-purple-600 hover:underline text-sm">← Back to Dashboard</a>
+        </div>
+    </div>
+
+    <!-- ✅ Validation scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery-validation"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery-validation-unobtrusive"></script>
+
+</body>
+</html>

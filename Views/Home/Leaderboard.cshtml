@@ -1,0 +1,63 @@
+﻿@model List<StudyBrew.Models.User>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>🎖️ Leaderboard - StudyBrew</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="relative min-h-screen overflow-hidden bg-gradient-to-tr from-yellow-50 to-purple-100">
+
+    <!-- ✅ FULL SCREEN BACKGROUND IMAGE -->
+    <div class="fixed inset-0 z-0 pointer-events-none">
+        <img src="~/images/Leaderboard.svg"
+             alt="Leaderboard Background"
+             class="w-full h-full object-cover opacity-40" />
+    </div>
+
+   
+    <!-- ✅ MAIN CONTENT CONTAINER -->
+    <div class="relative z-10 max-w-3xl mx-auto mt-10 bg-white/80 p-8 rounded-xl shadow-lg">
+        <h2 class="text-2xl font-bold text-center text-purple-800 mb-6">🏆 Top Focused Users</h2>
+
+        <table class="w-full text-left border rounded overflow-hidden text-sm">
+            <thead class="bg-purple-200 text-purple-900">
+                <tr>
+                    <th class="p-3">No.</th>
+                    <th class="p-3">🙋 Username</th>
+                    <th class="p-3">🔥 Streak</th>
+                    <th class="p-3">⏱️ Minutes</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    <tr class="border-t text-purple-800">
+                        <td class="p-3 font-bold">@(i + 1)</td>
+                        <td class="p-3">
+                            <a href="/StudyRoom/Profile?userId=@Model[i].Id" class="text-purple-700 hover:underline">
+                                @Model[i].Username
+                            </a>
+                        </td>
+                        <td class="p-3">@Model[i].FocusStreak</td>
+                        <td class="p-3">@Model[i].TotalFocusMinutes</td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="4" class="text-center p-4 text-gray-500">No users found.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="mt-6 text-center">
+            <a href="/Home/Index" class="text-purple-700 hover:underline">← Back to Dashboard</a>
+        </div>
+    </div>
+
+</body>
+</html>
+  

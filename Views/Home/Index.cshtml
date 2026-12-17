@@ -1,0 +1,124 @@
+﻿@model StudyBrew.Models.User
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - StudyBrew</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Smooth fade in + slight up movement */
+        @@keyframes fadeInUp {
+            0%
+
+        {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        100% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        }
+
+        /* Floating image effect */
+        @@keyframes float {
+            0%
+
+        {
+            transform: translateY(0);
+        }
+
+        50% {
+            transform: translateY(-10px);
+        }
+
+        100% {
+            transform: translateY(0);
+        }
+
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 1s ease-out forwards;
+        }
+
+        .float {
+            animation: float 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+
+<body class="relative bg-gradient-to-r from-blue-100 to-purple-100 min-h-screen overflow-hidden">
+
+   
+
+    <!-- Add top margin to content so it doesn't overlap navbar -->
+    <div class="mt-20">
+
+        <!-- ✅ Dashboard Container with fade-in -->
+        <div class="max-w-4xl bg-white/60 backdrop-blur-lg rounded-xl shadow-lg p-12 ml-5 mt-12 relative z-10 fade-in-up">
+            <h1 class="text-3xl font-bold text-purple-700 mb-2">Welcome back, @Model.Username! 📚</h1>
+            <p class="text-gray-600 mb-6">You're doing great. Stay focused and keep brewing productivity!</p>
+
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-purple-100 p-4 rounded-lg shadow">
+                    <p class="text-lg text-gray-700">Focus Streak 🔥</p>
+                    <p class="text-2xl font-bold text-purple-700">@Model.FocusStreak days</p>
+                </div>
+                <div class="bg-blue-100 p-4 rounded-lg shadow">
+                    <p class="text-lg text-gray-700">Total Focus Time ⏱️</p>
+                    <p class="text-2xl font-bold text-blue-700">@Model.TotalFocusMinutes mins</p>
+                </div>
+            </div>
+
+            <!-- Mood -->
+            <div class="bg-purple-50 p-4 rounded mb-6">
+                <h3 class="text-lg font-semibold text-purple-800 mb-2">🎯 Describe your current mood:</h3>
+                <form asp-controller="AIHelper" asp-action="CheckMood" method="post" class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" name="mood" placeholder="Type your mood..." class="flex-1 p-2 border border-purple-300 rounded">
+                    <button type="submit" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700">✨ Get AI Study Tip</button>
+                </form>
+
+                @if (TempData["Advice"] != null)
+                {
+                    <div class="mt-4 p-4 bg-green-100 border border-green-300 rounded text-green-800">
+                        💡 @Html.Raw(TempData["Advice"])
+                    </div>
+                }
+            </div>
+
+            <!-- Actions -->
+            <div class="flex flex-wrap gap-4">
+                <a asp-controller="StudyRoom" asp-action="Create" class="flex-1 bg-purple-600 text-white rounded-lg 
+                text-center font-semibold py-2 hover:bg-purple-800 transition shadow-lg transform hover:-translate-y-1 hover:scale-105">
+                    ➕ Create Room
+                </a>
+                <a asp-controller="StudyRoom" asp-action="Join" class="flex-1 bg-blue-600 text-white rounded-lg 
+                text-center font-semibold py-2 hover:bg-blue-800 transition shadow-lg transform hover:-translate-y-1 hover:scale-105">
+                    🔑 Join Room
+                </a>
+                <a href="/Home/ProgressReport" class="flex-1 bg-green-600 text-white rounded-lg 
+                text-center font-semibold py-2 hover:bg-green-800 transition shadow-lg transform hover:-translate-y-1 hover:scale-105">
+                    📊 Progress
+                </a>
+                <a href="/Home/Leaderboard" class="flex-1 py-2 bg-red-600 text-white rounded-lg 
+                text-center font-semibold hover:bg-red-800 transition shadow-lg transform hover:-translate-y-1 hover:scale-105">
+                    🎖️ Leaderboard
+                </a>
+                <a href="/StudyGoal/Index" class="flex-1 py-2 bg-pink-600 text-white rounded-lg 
+                text-center font-semibold hover:bg-pink-800 transition shadow-lg transform hover:-translate-y-1 hover:scale-105">
+                    📌 Study Goals
+                </a>
+            </div>
+        </div>
+
+        <!-- ✅ Right Centered Floating Image with fade + float -->
+        <div class="absolute right-[-40px] top-1/2 -translate-y-1/2 w-[310px] h-auto flex items-center justify-center pointer-events-none">
+            <img src="~/images/Welcome.svg" alt="Welcome" class="w-full h-auto object-contain fade-in-up float" />
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,93 @@
+﻿@model StudyBrew.Models.UserProfileViewModel
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>🙋 Profile - @Model.Username</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-tr from-purple-50 to-purple-100 min-h-screen p-6">
+    <div class="max-w-3xl mx-auto bg-white p-8 rounded-xl shadow-lg">
+        <!-- Username & Avatar -->
+        <div class="flex items-center gap-4 mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-purple-800">@Model.Username</h2>
+                <p class="text-gray-600">🆔 User ID: @Model.Id</p>
+            </div>
+        </div>
+
+        <!-- Stats Containers -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div class="bg-purple-100 p-5 rounded-lg shadow-inner text-center">
+                <h3 class="text-xl font-semibold text-purple-700">🔥 Focus Streak</h3>
+                <p class="text-3xl font-bold text-purple-900 mt-2">@Model.FocusStreak days</p>
+            </div>
+
+            <div class="bg-purple-100 p-5 rounded-lg shadow-inner text-center">
+                <h3 class="text-xl font-semibold text-purple-700">⏱️ Total Focus</h3>
+                <p class="text-3xl font-bold text-purple-900 mt-2">@Model.TotalFocusMinutes min</p>
+            </div>
+
+            <div class="bg-purple-100 p-5 rounded-lg shadow-inner text-center">
+                <h3 class="text-xl font-semibold text-purple-700">📚 Sessions</h3>
+                <p class="text-3xl font-bold text-purple-900 mt-2">@Model.TotalSessions</p>
+            </div>
+        </div>
+
+        <!-- Joined Rooms -->
+        <div class="mb-8">
+            <h3 class="text-xl font-bold text-purple-800 mb-4">🏫 Joined Rooms</h3>
+            @if (Model.JoinedRooms.Any())
+            {
+                <ul class="space-y-4">
+                    @foreach (var room in Model.JoinedRooms)
+                    {
+                        <li class="bg-purple-50 p-4 rounded-lg flex items-center justify-between shadow-sm">
+                            <div>
+                                <p class="font-semibold text-purple-800">📚 @room.RoomName</p>
+                                <p class="text-sm text-purple-600">Room ID: @room.Id</p>
+                            </div>
+                            <form method="post" asp-controller="StudyRoom" asp-action="JoinRoom" asp-route-roomId="@room.Id">
+                                <button type="submit" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 transition">
+                                    🔗 Join Same Room
+                                </button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="text-gray-500">No joined rooms yet.</p>
+            }
+        </div>
+
+        <!-- Session History -->
+        <div>
+            <h3 class="text-xl font-bold text-purple-800 mb-4">📜 Recent Focus Sessions</h3>
+            @if (Model.Sessions.Any())
+            {
+                <ul class="space-y-3">
+                    @foreach (var session in Model.Sessions)
+                    {
+                        <li class="bg-gray-50 border border-purple-200 rounded-md p-4 flex justify-between">
+                            <span>🕓 @session.StartTime.ToString("dd MMM yyyy, hh:mm tt")</span>
+                            <span>⏱️ @(session.DurationSeconds / 60) min</span>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="text-gray-500">No sessions yet.</p>
+            }
+        </div>
+
+        <!-- Back -->
+        <div class="mt-8 text-center">
+            <a href="/Home/Index" class="text-purple-700 hover:underline">← Back to Dashboard</a>
+        </div>
+    </div>
+</body>
+</html>
